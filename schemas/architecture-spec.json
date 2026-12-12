@@ -1,0 +1,135 @@
+{
+  "projectName": "pec-parser-mcp",
+  "license": "MIT",
+  "modules": [
+    {
+      "name": "schema",
+      "responsibility": "Single source of truth for the output contract: strict, versioned Zod schemas (schemaVersion), inferred TS types, enums for message kind and outcome, and JSON Schema export. No I/O.",
+      "publicApi": [
+        "const SCHEMA_VERSION: string",
+        "const PecMessageKindSchema: z.ZodEnum<['ordinary','acceptance','delivery','non-delivery','non-pec']>",
+        "const PecParseResultSchema: z.ZodType<PecParseResult>",
+        "type PecParseResult = z.infer<typeof PecParseResultSchema>",
+        "function validatePecOutput(value: unknown): { valid: true; data: PecParseResult } | { valid: false; issues: SchemaIssue[] }",
+        "function getJsonSchema(): Record<string, unknown>"
+      ]
+    },
+    {
+      "name": "parser-errors",
+      "responsibility": "Typed error taxonomy shared by all modules (malformed EML, oversized input, invalid base64, malformed daticert) with stable error codes. Messages never embed message content or addresses.",
+      "publicApi": [
+        "type PecErrorCode = 'INVALID_INPUT'|'INVALID_BASE64'|'INPUT_TOO_LARGE'|'MALFORMED_EML'|'MALFORMED_DATICERT'|'INTERNAL'",
+        "class PecParserError extends Error { readonly code: PecErrorCode }",
+        "function toToolError(err: unknown): { code: PecErrorCode; message: string }"
+      ]
+    },
+    {
+      "name": "parser-mime",
+      "responsibility": "Decodes the raw input (base64 or text) to bytes and parses RFC 5322/MIME into a typed internal tree with decoded part bytes, headers and nested message/rfc822 parts. Pure function on bytes, no network or filesystem, enforces a size limit.",
+      "publicApi": [
+        "type EmlInput = { content: string; encoding: 'base64' | 'text' }",
+        "interface MimePart { contentType: string; filename?: string; headers: ReadonlyMap<string, string>; body: Uint8Array; children: readonly MimePart[] }",
+        "function decodeEmlInput(input: EmlInput, maxBytes?: number): Uint8Array",
+        "function parseMime(raw: Uint8Array): Promise<MimeMessage>"
+      ]
+    },
+    {
+      "name": "pec-envelope",
+      "responsibility": "Detects the PEC transport envelope from MIME structure and X-Ricevuta/X-Trasporto headers, and locates postacert.eml (original message), daticert.xml and the smime.p7s signature part. Returns the original message with its own headers (from, to, subject, message-id).",
+      "publicApi": [
+        "interface PecEnvelope { kind: 'transport'|'none'; original?: MimeMessage; daticertXml?: string; signaturePresent: boolean }",
+        "function extractPecEnvelope(message: MimeMessage): PecEnvelope"
+      ]
+    },
+    {
+      "name": "pec-daticert",
+      "responsibility": "Parses daticert.xml with fast-xml-parser into a typed DaticertData: receipt type (accettazione, avvenuta-consegna, mancata-consegna, non-accettazione), sender, recipients, PEC system identifier, provider references, outcome and the certified timestamp. Tolerant to provider variants, strict on the output type.",
+      "publicApi": [
+        "interface DaticertData { receiptType: string; sender: string; recipients: readonly { address: string; kind: 'certified'|'ordinary' }[]; systemId?: string; messageId?: string; providerName?: string; outcome?: string; certifiedAt: CertifiedTimestamp }",
+        "function parseDaticert(xml: string): DaticertData"
+      ]
+    },
+    {
+      "name": "pec-dates",
+      "responsibility": "Normalizes certified date/time (giorno, ora and zona offset in daticert.xml, RFC 5322 Date headers) into ISO 8601 with explicit offset plus UTC instant; rejects ambiguous dates instead of guessing the timezone.",
+      "publicApi": [
+        "interface CertifiedTimestamp { iso: string; utc: string; zone: string }",
+        "function normalizeCertifiedDate(day: string, time: string, zone: string): CertifiedTimestamp",
+        "function normalizeHeaderDate(value: string): CertifiedTimestamp | undefined"
+      ]
+    },
+    {
+      "name": "attachments",
+      "responsibility": "Describes each attachment of the original message: file name, content-type, decoded size in bytes and SHA-256 computed on the decoded bytes. Excludes PEC infrastructure parts (daticert.xml, smime.p7s, postacert.eml) from the user-facing list.",
+      "publicApi": [
+        "interface AttachmentInfo { filename: string; contentType: string; size: number; sha256: string }",
+        "function describeAttachments(parts: readonly MimePart[]): AttachmentInfo[]"
+      ]
+    },
+    {
+      "name": "filter",
+      "responsibility": "Deterministic zero-token L0 pre-filter: classifies a message as ordinary, acceptance, delivery, non-delivery or non-PEC using headers and regex only, so downstream steps receive a minimal payload. Runs without any LLM or network.",
+      "publicApi": [
+        "type PecMessageKind = 'ordinary'|'acceptance'|'delivery'|'non-delivery'|'non-pec'",
+        "interface Classification { kind: PecMessageKind; confidence: 'header'|'daticert'|'heuristic'; reasons: readonly string[] }",
+        "function classifyMessage(message: MimeMessage): Classification"
+      ]
+    },
+    {
+      "name": "pec-core",
+      "responsibility": "Orchestrates the pipeline (decode, MIME parse, envelope, daticert, dates, attachments, classification) and assembles a PecParseResult validated against the schema before it is returned. No MCP knowledge.",
+      "publicApi": [
+        "function parsePecEml(input: EmlInput, options?: { maxBytes?: number }): Promise<PecParseResult>",
+        "function classifyPecEml(input: EmlInput, options?: { maxBytes?: number }): Promise<Classification>"
+      ]
+    },
+    {
+      "name": "mcp",
+      "responsibility": "MCP server over stdio built on @modelcontextprotocol/sdk: registers the three tools with Zod input and output schemas, maps PecParserError to structured tool errors, and never writes anything but protocol frames to stdout.",
+      "publicApi": [
+        "function createServer(): McpServer",
+        "function startStdioServer(): Promise<void>",
+        "tool parse_pec_eml(input: { content: string; encoding: 'base64'|'text' }): PecParseResult",
+        "tool classify_pec_eml(input: { content: string; encoding: 'base64'|'text' }): Classification",
+        "tool validate_pec_output(input: { json: unknown }): { valid: boolean; issues: SchemaIssue[] }"
+      ]
+    },
+    {
+      "name": "cli",
+      "responsibility": "Executable entrypoint declared in package.json bin so the server runs via npx: starts the stdio server, handles --version and --help, sends diagnostics to stderr only.",
+      "publicApi": [
+        "function main(argv: readonly string[]): Promise<number>",
+        "bin pec-parser-mcp"
+      ]
+    }
+  ],
+  "dependencies": [
+    "@modelcontextprotocol/sdk",
+    "zod",
+    "zod-to-json-schema",
+    "fast-xml-parser",
+    "postal-mime",
+    "typescript",
+    "tsx",
+    "vitest",
+    "@vitest/coverage-v8",
+    "eslint",
+    "@eslint/js",
+    "typescript-eslint",
+    "globals",
+    "prettier",
+    "@types/node"
+  ],
+  "risks": [
+    "daticert.xml varies between PEC providers (element names, optional blocks, namespaces); a rigid parser would reject valid receipts. Mitigation: tolerant extraction with synthetic fixtures per variant and explicit MALFORMED_DATICERT errors.",
+    "Certified time zones: daticert carries local day/time plus a zone offset (including DST changes); wrong normalization silently shifts legally relevant timestamps. Mitigation: explicit offset plus UTC instant, reject ambiguous input.",
+    "Character encoding and transfer encodings (charset variants, RFC 2047 headers, quoted-printable, base64 line folding) can corrupt addresses, subjects and attachment names.",
+    "Malformed, truncated or hostile .eml input (deep MIME nesting, huge parts, invalid base64) can cause crashes or memory exhaustion; a configurable size limit and nesting depth cap are required and parsing must be bounded.",
+    "Large files: the whole message is held in memory and base64 inflates payloads over stdio; the SHA-256 is computed on decoded bytes, so memory use is a multiple of the input size.",
+    "The S/MIME signature (smime.p7s) and the provider certificate are NOT cryptographically verified; output must never be read as proof of legal validity. README and output flag signaturePresent only, with a legal-verification disclaimer.",
+    "Personal data (addresses, subjects, attachment names) must not leak into logs or error messages; the stdio server must log only to stderr and without message content; tests use synthetic fixtures only, never real PEC.",
+    "Heuristic classification of messages that are not PEC or that imitate PEC receipts (spoofed X-Ricevuta headers) may be wrong; classification reports its evidence and confidence.",
+    "Dependency compatibility: zod-to-json-schema may lag behind new zod major versions and the MCP SDK API may change; versions must be pinned and checked in CI.",
+    "Schema evolution: a breaking change to the output contract affects downstream consumers; schemaVersion must follow semver and be bumped on any change."
+  ]
+}
