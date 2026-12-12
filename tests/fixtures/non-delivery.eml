@@ -1,0 +1,59 @@
+Return-Path: <posta-certificata@pec.example.net>
+Message-ID: <opec000.20261212091530.00001.01.1.1@pec.example.net>
+X-Ricevuta: errore-consegna
+X-Riferimento-Message-ID: <ORIGINAL-0001@mail.example.com>
+Date: Sat, 12 Dec 2026 09:15:30 +0100
+Subject: AVVISO DI MANCATA CONSEGNA: Synthetic test message
+From: posta-certificata@pec.example.net
+To: sender@pec.example.com
+MIME-Version: 1.0
+Content-Type: multipart/signed; protocol="application/x-pkcs7-signature"; micalg="sha-256"; boundary="SIGNED-ERR"
+
+This is a cryptographically signed message in MIME format.
+
+--SIGNED-ERR
+Content-Type: multipart/mixed; boundary="MIXED-ERR"
+
+--MIXED-ERR
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Avviso di mancata consegna - synthetic test fixture, not a real receipt.
+
+--MIXED-ERR
+Content-Type: application/xml; name="daticert.xml"
+Content-Disposition: inline; filename="daticert.xml"
+Content-Transfer-Encoding: 7bit
+
+<?xml version="1.0" encoding="UTF-8"?>
+<postacert tipo="errore-consegna" errore="no-dest">
+  <intestazione>
+    <mittente>sender@pec.example.com</mittente>
+    <destinatari tipo="certificato">recipient@pec.example.org</destinatari>
+    <destinatari tipo="esterno">ordinary-copy@mail.example.org</destinatari>
+    <risposte>sender@pec.example.com</risposte>
+    <oggetto>Synthetic test message</oggetto>
+  </intestazione>
+  <dati>
+    <gestore-emittente>EXAMPLE PEC PROVIDER (FAKE)</gestore-emittente>
+    <data zona="+0100">
+      <giorno>12/12/2026</giorno>
+      <ora>09:20:00</ora>
+    </data>
+    <identificativo>opec000.20261212091530.00001.01.1.1@pec.example.net</identificativo>
+    <msgid>&lt;ORIGINAL-0001@mail.example.com&gt;</msgid>
+    <consegna>recipient@pec.example.org</consegna>
+    <errore-esteso>5.1.1 - Synthetic: mailbox does not exist</errore-esteso>
+  </dati>
+</postacert>
+
+--MIXED-ERR--
+
+--SIGNED-ERR
+Content-Type: application/x-pkcs7-signature; name="smime.p7s"
+Content-Disposition: attachment; filename="smime.p7s"
+Content-Transfer-Encoding: base64
+
+RFVNTVktU0lHTkFUVVJFLU5PVC1BLVJFQUwtQ0VSVElGSUNBVEU=
+
+--SIGNED-ERR--

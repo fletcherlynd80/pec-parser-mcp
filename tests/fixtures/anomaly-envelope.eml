@@ -1,0 +1,38 @@
+Return-Path: <posta-certificata@pec.example.net>
+Message-ID: <opec000.20261212093000.00002.01.1.1@pec.example.net>
+X-Trasporto: errore
+Date: Sat, 12 Dec 2026 09:30:00 +0100
+Subject: ANOMALIA MESSAGGIO: Synthetic suspicious message
+From: posta-certificata@pec.example.net
+To: recipient@pec.example.org
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="MIXED-ANO"
+
+--MIXED-ANO
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Anomalia messaggio - synthetic test fixture. The wrapped message could not be certified.
+
+--MIXED-ANO
+Content-Type: message/rfc822; name="postacert.eml"
+Content-Disposition: inline; filename="postacert.eml"
+
+Message-ID: <ORIGINAL-0001@mail.example.com>
+Date: Sat, 12 Dec 2026 09:15:00 +0100
+From: Sender Example <sender@pec.example.com>
+To: recipient@pec.example.org
+Cc: copy@pec.example.org
+Subject: Synthetic test message
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="ORIG-BOUNDARY"
+
+--ORIG-BOUNDARY
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+This is a synthetic original message used only for automated tests.
+
+--ORIG-BOUNDARY--
+
+--MIXED-ANO--

@@ -1,0 +1,27 @@
+Message-ID: <PLAIN-0001@mail.example.com>
+Date: Sat, 12 Dec 2026 10:00:00 +0100
+From: Alice Example <alice@mail.example.com>
+To: bob@mail.example.org, carol@mail.example.org
+Subject: Ordinary synthetic e-mail
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="PLAIN-BOUNDARY"
+
+--PLAIN-BOUNDARY
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+An ordinary e-mail without any PEC envelope. Synthetic test fixture.
+
+--PLAIN-BOUNDARY
+Content-Type: text/plain; name="first.txt"
+Content-Disposition: attachment; filename="first.txt"
+Content-Transfer-Encoding: base64
+
+Rmlyc3Qgc3ludGhldGljIGF0dGFjaG1lbnQuCg==
+--PLAIN-BOUNDARY
+Content-Type: application/json; name="second.json"
+Content-Disposition: attachment; filename="second.json"
+Content-Transfer-Encoding: base64
+
+eyJzeW50aGV0aWMiOnRydWV9Cg==
+--PLAIN-BOUNDARY--

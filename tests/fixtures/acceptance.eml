@@ -1,0 +1,57 @@
+Return-Path: <posta-certificata@pec.example.net>
+Message-ID: <opec000.20261212091530.00001.01.1.1@pec.example.net>
+X-Ricevuta: accettazione
+X-Riferimento-Message-ID: <ORIGINAL-0001@mail.example.com>
+Date: Sat, 12 Dec 2026 09:15:30 +0100
+Subject: ACCETTAZIONE: Synthetic test message
+From: posta-certificata@pec.example.net
+To: sender@pec.example.com
+MIME-Version: 1.0
+Content-Type: multipart/signed; protocol="application/x-pkcs7-signature"; micalg="sha-256"; boundary="SIGNED-ACC"
+
+This is a cryptographically signed message in MIME format.
+
+--SIGNED-ACC
+Content-Type: multipart/mixed; boundary="MIXED-ACC"
+
+--MIXED-ACC
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Ricevuta di accettazione - synthetic test fixture, not a real receipt.
+
+--MIXED-ACC
+Content-Type: application/xml; name="daticert.xml"
+Content-Disposition: inline; filename="daticert.xml"
+Content-Transfer-Encoding: 7bit
+
+<?xml version="1.0" encoding="UTF-8"?>
+<postacert tipo="accettazione" errore="nessuno">
+  <intestazione>
+    <mittente>sender@pec.example.com</mittente>
+    <destinatari tipo="certificato">recipient@pec.example.org</destinatari>
+    <destinatari tipo="esterno">ordinary-copy@mail.example.org</destinatari>
+    <risposte>sender@pec.example.com</risposte>
+    <oggetto>Synthetic test message</oggetto>
+  </intestazione>
+  <dati>
+    <gestore-emittente>EXAMPLE PEC PROVIDER (FAKE)</gestore-emittente>
+    <data zona="+0100">
+      <giorno>12/12/2026</giorno>
+      <ora>09:15:30</ora>
+    </data>
+    <identificativo>opec000.20261212091530.00001.01.1.1@pec.example.net</identificativo>
+    <msgid>&lt;ORIGINAL-0001@mail.example.com&gt;</msgid>
+  </dati>
+</postacert>
+
+--MIXED-ACC--
+
+--SIGNED-ACC
+Content-Type: application/x-pkcs7-signature; name="smime.p7s"
+Content-Disposition: attachment; filename="smime.p7s"
+Content-Transfer-Encoding: base64
+
+RFVNTVktU0lHTkFUVVJFLU5PVC1BLVJFQUwtQ0VSVElGSUNBVEU=
+
+--SIGNED-ACC--
